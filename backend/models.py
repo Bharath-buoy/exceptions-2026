@@ -52,3 +52,43 @@ class Shipment(BaseModel):
     history: list[HistoryEntry]
     created_at: datetime
     updated_at: datetime
+
+
+class InventoryRiskLevel(str, Enum):
+    CRITICAL = "CRITICAL"
+    LOW = "LOW"
+    HEALTHY = "HEALTHY"
+
+
+class InventoryUpdate(BaseModel):
+    current_stock: Optional[int] = Field(default=None, ge=0)
+    daily_usage_rate: Optional[float] = Field(default=None, gt=0)
+
+
+class RestockRequest(BaseModel):
+    quantity: Optional[int] = Field(default=None, gt=0)
+    origin: Optional[NonEmptyStr] = None
+
+
+class InventoryPrediction(BaseModel):
+    id: str
+    branch: str
+    paper_type: str
+    current_stock: int
+    daily_usage_rate: float
+    reorder_threshold: int
+    lead_time_days: int
+    supplier: str
+    incoming_on_time: int
+    incoming_delayed: int
+    delayed_tracking_ids: list[str]
+    days_until_stockout: float
+    projected_days: float
+    risk_level: InventoryRiskLevel
+    recommended_reorder_qty: int
+    recommendation_reason: str
+
+
+class RestockResponse(BaseModel):
+    shipment: Shipment
+    inventory: InventoryPrediction

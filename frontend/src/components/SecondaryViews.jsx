@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import React, { useMemo } from "react";
 import { API_BASE_URL, WS_SHIPMENTS_URL } from "../services/api";
 import StatusBadge from "./StatusBadge";
 

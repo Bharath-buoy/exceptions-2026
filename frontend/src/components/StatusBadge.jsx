@@ -1,3 +1,5 @@
+import React from "react";
+
 export const SHIPMENT_STATUSES = [
   "PENDING",
   "DISPATCHED",

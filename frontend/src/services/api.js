@@ -77,3 +77,30 @@ export async function updateShipmentStatus(trackingId, payload) {
   );
   return handleResponse(res);
 }
+
+export async function fetchInventory() {
+  const res = await fetch(`${API_BASE_URL}/api/inventory`);
+  return handleResponse(res);
+}
+
+export async function updateInventory(itemId, payload) {
+  const res = await fetch(`${API_BASE_URL}/api/inventory/${encodeURIComponent(itemId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(res);
+}
+
+export async function triggerRestock(itemId, payload = null) {
+  const options = { method: "POST" };
+  if (payload) {
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(payload);
+  }
+  const res = await fetch(
+    `${API_BASE_URL}/api/inventory/${encodeURIComponent(itemId)}/restock`,
+    options
+  );
+  return handleResponse(res);
+}

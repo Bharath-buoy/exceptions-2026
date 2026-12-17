@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import InventoryView from "./components/InventoryView";
 import NewShipmentModal from "./components/NewShipmentModal";
 import { ActivityView, SettingsView, TrackingView } from "./components/SecondaryViews";
 import ShipmentDrawer from "./components/ShipmentDrawer";
@@ -8,7 +9,10 @@ import {
   WS_SHIPMENTS_URL,
   createShipment,
   fetchHealth,
+  fetchInventory,
   fetchShipments,
+  triggerRestock,
+  updateInventory,
   updateShipmentStatus,
 } from "./services/api";
 
@@ -24,6 +28,11 @@ const VIEW_HEADERS = {
     title: "Shipments",
     description:
       "Search, filter, and dispatch regional paper orders across branch facilities.",
+  },
+  inventory: {
+    title: "Inventory Predictor",
+    description:
+      "Cross-references branch consumption rates against live shipments to flag stockout risks.",
   },
   tracking: {
     title: "Tracking",
@@ -56,6 +65,7 @@ function upsertShipment(list, incoming) {
 export default function App() {
   const [activeNav, setActiveNav] = useState("overview");
   const [shipments, setShipments] = useState([]);
+  const [inventory, setInventory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [wsConnected, setWsConnected] = useState(false);
@@ -69,15 +79,26 @@ export default function App() {
   const reconnectTimerRef = useRef(null);
   const needsResyncRef = useRef(false);
 
+  const refreshInventory = useCallback(async () => {
+    try {
+      const inv = await fetchInventory();
+      setInventory(inv);
+    } catch {
+      // Keep existing inventory list if transient refresh fails
+    }
+  }, []);
+
   const loadInitialData = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [list, health] = await Promise.all([
+      const [list, inv, health] = await Promise.all([
         fetchShipments(),
+        fetchInventory().catch(() => []),
         fetchHealth().catch(() => null),
       ]);
       setShipments(list);
+      setInventory(inv);
       if (health?.storage) {
         setStorageMode(health.storage);
       }
@@ -105,10 +126,11 @@ export default function App() {
         setWsConnected(true);
         if (needsResyncRef.current) {
           needsResyncRef.current = false;
-          fetchShipments()
-            .then((list) => {
+          Promise.all([fetchShipments(), fetchInventory().catch(() => null)])
+            .then(([list, inv]) => {
               if (!active) return;
               setShipments(list);
+              if (inv) setInventory(inv);
               setError("");
             })
             .catch(() => {
@@ -126,6 +148,7 @@ export default function App() {
             message.data
           ) {
             setShipments((prev) => upsertShipment(prev, message.data));
+            refreshInventory();
           }
         } catch {
           // Ignore malformed non-JSON messages
@@ -155,7 +178,7 @@ export default function App() {
         socket.close();
       }
     };
-  }, []);
+  }, [refreshInventory]);
 
   const kpis = useMemo(() => {
     let inTransit = 0;
@@ -203,6 +226,21 @@ export default function App() {
     });
   }, [shipments, statusFilter, searchQuery]);
 
+  const filteredInventory = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return inventory;
+    return inventory.filter((item) =>
+      [item.id, item.branch, item.paper_type, item.supplier, item.risk_level].some(
+        (field) => String(field || "").toLowerCase().includes(q)
+      )
+    );
+  }, [inventory, searchQuery]);
+
+  const criticalInventoryCount = useMemo(
+    () => inventory.filter((item) => item.risk_level === "CRITICAL").length,
+    [inventory]
+  );
+
   const selectedShipment = useMemo(
     () => shipments.find((s) => s.tracking_id === selectedId) || null,
     [shipments, selectedId]
@@ -211,11 +249,27 @@ export default function App() {
   const handleCreateShipment = async (payload) => {
     const created = await createShipment(payload);
     setShipments((prev) => upsertShipment(prev, created));
+    refreshInventory();
   };
 
   const handleUpdateStatus = async (trackingId, payload) => {
     const updated = await updateShipmentStatus(trackingId, payload);
     setShipments((prev) => upsertShipment(prev, updated));
+    refreshInventory();
+  };
+
+  const handleRestock = async (itemId) => {
+    const result = await triggerRestock(itemId);
+    if (result?.shipment) {
+      setShipments((prev) => upsertShipment(prev, result.shipment));
+    }
+    await refreshInventory();
+    return result;
+  };
+
+  const handleUpdateInventory = async (itemId, payload) => {
+    await updateInventory(itemId, payload);
+    await refreshInventory();
   };
 
   const openDrawer = (trackingId, focusUpdate = false) => {
@@ -233,6 +287,7 @@ export default function App() {
         onSelectNav={setActiveNav}
         wsConnected={wsConnected}
         shipmentCount={shipments.length}
+        criticalInventoryCount={criticalInventoryCount}
       />
 
       <div className="main-column">
@@ -433,6 +488,16 @@ export default function App() {
                 </div>
               )}
             </section>
+          )}
+
+          {activeNav === "inventory" && (
+            <InventoryView
+              items={filteredInventory}
+              loading={loading}
+              onRestock={handleRestock}
+              onUpdateStock={handleUpdateInventory}
+              onInspectShipment={(tid) => openDrawer(tid, false)}
+            />
           )}
 
           {activeNav === "tracking" && (

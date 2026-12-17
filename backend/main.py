@@ -6,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from database import DatabaseUnavailableError, store
+from inventory_store import inventory_store
+from routes.inventory import router as inventory_router
 from routes.shipments import router as shipments_router
 from ws_manager import manager
 
@@ -13,6 +15,7 @@ from ws_manager import manager
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     await store.init()
+    await inventory_store.init(client=store.client)
     yield
     await store.close()
 
@@ -49,6 +52,7 @@ async def database_unavailable_handler(
 
 
 app.include_router(shipments_router)
+app.include_router(inventory_router)
 
 
 @app.get("/api/health")

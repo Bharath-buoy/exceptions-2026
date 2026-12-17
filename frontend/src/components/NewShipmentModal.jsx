@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { SHIPMENT_STATUSES } from "./StatusBadge";
 
 const BRANCH_SUGGESTIONS = [
