@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node / Frontend
+node_modules/
+
+# Local environment overrides
+.env.*
+!.env.example
+
+# OS metadata
+.DS_Store
