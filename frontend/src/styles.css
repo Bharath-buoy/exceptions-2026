@@ -208,6 +208,12 @@ select {
   color: var(--accent);
 }
 
+.nav-badge-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
 .sidebar-footer {
   padding: 12px 16px;
   border-top: 1px solid var(--border);
@@ -431,6 +437,10 @@ select {
 
 .ind-delayed {
   background: var(--danger-dot);
+}
+
+.ind-warning {
+  background: var(--warning-dot);
 }
 
 .ind-delivered {
@@ -1193,6 +1203,55 @@ select {
   border: 1px solid var(--danger-border);
   color: var(--danger-text);
   font-size: 0.82rem;
+}
+
+.alert-success {
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
+  font-size: 0.82rem;
+}
+
+.incoming-split {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.incoming-ok {
+  color: var(--success-text);
+  font-weight: 500;
+}
+
+.incoming-delayed {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.reorder-cell {
+  max-width: 280px;
+}
+
+.reorder-reason {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.inline-num-input {
+  width: 78px;
+  height: 28px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 0.82rem;
+  text-align: right;
 }
 
 .banner-alert {

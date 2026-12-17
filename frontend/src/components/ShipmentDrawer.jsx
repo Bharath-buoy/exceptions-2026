@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import StatusBadge, { SHIPMENT_STATUSES } from "./StatusBadge";
 
 function formatTimestamp(ts) {
